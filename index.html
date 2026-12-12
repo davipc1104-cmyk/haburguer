@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardápio</title>
+<script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+<style>
+  :root { --bg:#0e0e0e; --card:#1a1a1a; --text:#f5f5f5; --muted:#a0a0a0; --accent:#ffd400; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--text); font-family: system-ui, sans-serif; padding: 16px; max-width: 520px; margin: 0 auto; }
+  header { text-align: center; padding: 20px 0 12px; }
+  header h1 { font-size: 1.8rem; letter-spacing: 2px; }
+  header p { color: var(--muted); margin-top: 4px; }
+  .mesa { display: inline-block; margin-top: 10px; background: var(--accent); color: #000; font-weight: 700; padding: 4px 12px; border-radius: 99px; font-size: .85rem; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0; }
+  .tabs button { background: var(--card); color: var(--text); border: 0; padding: 8px 16px; border-radius: 99px; cursor: pointer; white-space: nowrap; }
+  .tabs button.active { background: var(--accent); color: #000; font-weight: 700; }
+  .item { background: var(--card); border-radius: 16px; padding: 12px; margin-bottom: 16px; }
+  model-viewer { width: 100%; height: 280px; background: radial-gradient(circle at 50% 40%, #2a2a2a, #111); border-radius: 12px; --poster-color: transparent; }
+  .placeholder { height: 280px; display: none; align-items: center; justify-content: center; text-align: center; color: var(--muted); background: #111; border-radius: 12px; padding: 16px; font-size: .9rem; }
+  .ar-btn { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #000; border: 0; font-weight: 700; padding: 10px 18px; border-radius: 99px; cursor: pointer; }
+  .info { padding: 12px 4px 4px; }
+  .info h2 { font-size: 1.15rem; }
+  .info p { color: var(--muted); font-size: .9rem; margin: 4px 0 8px; }
+  .price { color: var(--accent); font-weight: 700; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🍔 MEU HAMBURGUER</h1>
+  <p>Toque em "Ver na mesa" para ver o lanche em 3D</p>
+  <span class="mesa" id="mesa" hidden></span>
+</header>
+
+<nav class="tabs" id="tabs"></nav>
+<main id="lista"></main>
+
+<script>
+/* ============ EDITE AQUI ============
+   glb  = modelo 3D (Android e web)
+   usdz = modelo para iPhone (opcional, mas recomendado)
+   Coloque os arquivos na pasta "" ao lado deste index.html */
+const CARDAPIO = [
+  { categoria: "Burgers", nome: "Classic", desc: "Pão brioche, carne 150g, queijo cheddar, alface e tomate.", preco: 24.90, glb: "classic.glb", usdz: "classic.usdz" },
+  { categoria: "Burgers", nome: "Bacon", desc: "Carne 150g, bacon crocante, cheddar e molho da casa.", preco: 28.90, glb: "bacon.glb", usdz: "bacon.usdz" },
+  { categoria: "Bebidas", nome: "Refrigerante lata", desc: "350ml, gelada.", preco: 6.00, glb: "refri.glb", usdz: "refri.usdz" }
+];
+/* ==================================== */
+
+const brl = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const params = new URLSearchParams(location.search);
+if (params.get("mesa")) { const m = document.getElementById("mesa"); m.textContent = "Mesa " + params.get("mesa"); m.hidden = false; }
+
+const categorias = [...new Set(CARDAPIO.map(i => i.categoria))];
+let ativa = categorias[0];
+
+function renderTabs() {
+  const tabs = document.getElementById("tabs");
+  tabs.innerHTML = "";
+  categorias.forEach(c => {
+    const b = document.createElement("button");
+    b.textContent = c;
+    b.className = c === ativa ? "active" : "";
+    b.onclick = () => { ativa = c; renderTabs(); renderLista(); };
+    tabs.appendChild(b);
+  });
+}
+
+function renderLista() {
+  const lista = document.getElementById("lista");
+  lista.innerHTML = "";
+  CARDAPIO.filter(i => i.categoria === ativa).forEach(i => {
+    const el = document.createElement("article");
+    el.className = "item";
+    el.innerHTML = `
+      <div style="position:relative">
+        <model-viewer src="${i.glb}" ios-src="${i.usdz || ""}" alt="${i.nome}"
+          ar ar-modes="scene-viewer quick-look webxr" camera-controls auto-rotate
+          shadow-intensity="1" loading="lazy">
+          <button slot="ar-button" class="ar-btn">Ver na mesa 🍔</button>
+        </model-viewer>
+        <div class="placeholder">Modelo 3D de "${i.nome}" em breve.<br>Adicione o arquivo ${i.glb}</div>
+      </div>
+      <div class="info">
+        <h2>${i.nome}</h2>
+        <p>${i.desc}</p>
+        <span class="price">${brl(i.preco)}</span>
+      </div>`;
+    // Se o arquivo 3D não existir, mostra aviso em vez de ficar em branco
+    const mv = el.querySelector("model-viewer");
+    mv.addEventListener("error", () => {
+      mv.style.display = "none";
+      el.querySelector(".placeholder").style.display = "flex";
+    });
+    lista.appendChild(el);
+  });
+}
+
+renderTabs();
+renderLista();
+</script>
+</body>
+</html>
